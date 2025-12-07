@@ -19,7 +19,7 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
     case 'PLACE_ORDER':
       return produce(state, draft => {
         const order = ORDERS.find(o => o.id === action.payload.orderId);
-        if (!order || draft.playerStats.actionPoints < order.cost.actionPoints || draft.playerStats.supplies < order.cost.supplies) {
+        if (!order || draft.playerStats.supplies < order.cost.supplies) {
           // Toast is handled in the context provider
           return;
         }
@@ -34,13 +34,11 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
             const oldOrder = ORDERS.find(o => o.id === turn.placedOrder!.orderId);
             if(oldOrder) {
               draft.playerStats.supplies += oldOrder.cost.supplies;
-              draft.playerStats.actionPoints += oldOrder.cost.actionPoints;
             }
           }
           
           turn.placedOrder = { orderId: action.payload.orderId, turn: action.payload.turnNumber };
           draft.playerStats.supplies -= order.cost.supplies;
-          draft.playerStats.actionPoints -= order.cost.actionPoints;
         }
       });
 
@@ -53,13 +51,9 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
     case 'RESTART_GAME':
       let freshState: GameState = JSON.parse(JSON.stringify(INITIAL_GAME_STATE));
       freshState.fronts.forEach(front => {
-        if (front.id === 'front-1') { // Only populate first front for now
-            front.timeline.forEach(turn => {
-                 if (turn.turnNumber <= 3) { 
-                    turn.events = generateNewEvents(turn.turnNumber, freshState.currentWave);
-                }
-            })
-        }
+        front.timeline.forEach(turn => {
+            turn.events = generateNewEvents(turn.turnNumber, freshState.currentWave);
+        })
       });
       return freshState;
     
@@ -79,11 +73,9 @@ const initializeState = (initialState?: Partial<GameState>): GameState => {
         ...initialState,
     };
     state.fronts.forEach(front => {
-        if (front.id === 'front-1' && front.timeline.every(t => t.events.length === 0)) {
+        if (front.timeline.every(t => t.events.length === 0)) {
              front.timeline.forEach(turn => {
-                if (turn.turnNumber <= 3) {
-                    turn.events = generateNewEvents(turn.turnNumber, state.currentWave);
-                }
+                turn.events = generateNewEvents(turn.turnNumber, state.currentWave);
              })
         }
     })
@@ -111,14 +103,14 @@ export const GameProvider = ({ children, initialState }: { children: React.React
   const handlePlaceOrder = (frontId: string, turnNumber: number) => {
     if (selectedOrder) {
       const order = ORDERS.find(o => o.id === selectedOrder);
-      if (order && state.playerStats.actionPoints >= order.cost.actionPoints && state.playerStats.supplies >= order.cost.supplies) {
+      if (order && state.playerStats.supplies >= order.cost.supplies) {
         dispatch({ type: 'PLACE_ORDER', payload: { frontId, turnNumber, orderId: selectedOrder } });
         setSelectedOrder(null);
       } else {
         toast({
           variant: "destructive",
           title: "Cannot Place Order",
-          description: "Not enough Action Points or Supplies.",
+          description: "Not enough Supplies.",
         });
       }
     }

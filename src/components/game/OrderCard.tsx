@@ -4,7 +4,7 @@ import { Order } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { GameIcon } from '../icons';
-import { Bolt, Boxes } from 'lucide-react';
+import { Boxes } from 'lucide-react';
 
 interface OrderCardProps {
   order: Order;
@@ -32,10 +32,6 @@ export function OrderCard({ order, isSelected, onClick }: OrderCardProps) {
             <div className="flex items-center gap-1 font-mono">
                 <Boxes className="w-3 h-3" />
                 <span>{order.cost.supplies}</span>
-            </div>
-            <div className="flex items-center gap-1 font-mono">
-                <Bolt className="w-3 h-3" />
-                <span>{order.cost.actionPoints}</span>
             </div>
         </div>
       </CardContent>

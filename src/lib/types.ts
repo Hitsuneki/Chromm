@@ -14,7 +14,6 @@ export interface Order {
   name: string;
   description: string;
   cost: {
-    actionPoints: number;
     supplies: number;
   };
 }
@@ -29,8 +28,6 @@ export interface PlayerStats {
   maxHp: number;
   supplies: number;
   intel: number;
-  actionPoints: number;
-  maxActionPoints: number;
   morale: number;
 }
 

@@ -132,9 +132,6 @@ export function resolveWave(state: GameState): GameState {
         });
     }
 
-    // 3. Reset Action Points for next planning phase
-    tempStats.actionPoints = tempStats.maxActionPoints;
-
     const waveReport: WaveReport = {
         wave: currentWave,
         messages: waveMessages.length > 0 ? waveMessages : ["No significant events this wave."],
@@ -156,11 +153,10 @@ export function resolveWave(state: GameState): GameState {
     const nextWave = currentWave + 1;
     const newFronts = tempFronts.map(front => {
         const newTimeline = Array.from({ length: TIMELINE_LENGTH }, (_, i) => {
-            const turnNumber = (nextWave - 1) * TIMELINE_LENGTH + i + 1;
+            const turnNumber = i + 1; // turn numbers are 1-7 for each wave
             return {
                 turnNumber,
-                // Only add new events to the first front for now
-                events: front.id === 'front-1' ? generateNewEvents(turnNumber, nextWave) : [],
+                events: generateNewEvents(turnNumber, nextWave),
                 placedOrder: null,
             };
         });
