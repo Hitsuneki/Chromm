@@ -16,7 +16,7 @@ const StatDisplay = ({ icon: Icon, value, label }: { icon: React.ElementType, va
 
 export function StatsBar() {
   const { state } = useGame();
-  const { playerStats, currentTurn } = state;
+  const { playerStats, currentWave } = state;
 
   return (
     <div className="border-b border-border/40 bg-background/95">
@@ -27,7 +27,7 @@ export function StatsBar() {
             <Separator orientation='vertical' className='h-6' />
             <StatDisplay icon={BrainCircuit} value={playerStats.intel} label="Intel" />
              <Separator orientation='vertical' className='h-6' />
-            <StatDisplay icon={Waves} value={currentTurn} label="Wave" />
+            <StatDisplay icon={Waves} value={currentWave} label="Wave" />
         </div>
     </div>
   );

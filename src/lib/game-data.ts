@@ -58,7 +58,7 @@ export const INITIAL_GAME_STATE: GameState = {
     maxActionPoints: 3,
     morale: 100,
   },
-  currentTurn: 1,
+  currentWave: 1,
   gameOver: false,
   gameMessage: 'The timeline is stable. Place your orders, Commander.',
   lastWaveReport: null,

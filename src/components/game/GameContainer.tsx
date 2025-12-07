@@ -29,7 +29,7 @@ export function GameContainer({ initialState }: { initialState?: Partial<GameSta
               <CardDescription>{state.gameMessage}</CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="mb-4">You survived until Wave {state.currentTurn - 1}.</p>
+              <p className="mb-4">You survived {state.currentWave - 1} waves.</p>
               {state.lastWaveReport && (
                 <div className="mb-4 text-left">
                     <h3 className="font-bold">Final Wave Report:</h3>

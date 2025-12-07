@@ -47,14 +47,14 @@ export interface Front {
 }
 
 export type WaveReport = {
-  turn: number;
+  wave: number;
   messages: string[];
 } | null;
 
 export interface GameState {
   fronts: Front[];
   playerStats: PlayerStats;
-  currentTurn: number;
+  currentWave: number;
   gameOver: boolean;
   gameMessage: string;
   lastWaveReport: WaveReport;

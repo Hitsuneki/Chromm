@@ -26,7 +26,7 @@ export function WaveReportDialog({ report, onClose }: WaveReportDialogProps) {
     <AlertDialog open={isOpen} onOpenChange={onClose}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Wave {report.turn} Report</AlertDialogTitle>
+          <AlertDialogTitle>Wave {report.wave} Report</AlertDialogTitle>
           <AlertDialogDescription>
             Summary of events from the resolved wave.
           </AlertDialogDescription>

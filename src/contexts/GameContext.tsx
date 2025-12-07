@@ -4,12 +4,12 @@ import React, { createContext, useContext, useReducer, useState } from 'react';
 import { produce } from 'immer';
 import { GameState, OrderType, Turn, WaveReport } from '@/lib/types';
 import { INITIAL_GAME_STATE, ORDERS } from '@/lib/game-data';
-import { generateNewEvents, resolveTurn } from '@/lib/game-logic';
+import { generateNewEvents, resolveWave } from '@/lib/game-logic';
 import { useToast } from '@/hooks/use-toast';
 
 type GameAction =
   | { type: 'PLACE_ORDER'; payload: { frontId: string, turnNumber: number; orderId: OrderType } }
-  | { type: 'RESOLVE_TURN' }
+  | { type: 'RESOLVE_WAVE' }
   | { type: 'INITIALIZE_GAME'; payload: GameState }
   | { type: 'RESTART_GAME' }
   | { type: 'CLEAR_WAVE_REPORT' };
@@ -44,8 +44,8 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
         }
       });
 
-    case 'RESOLVE_TURN':
-      return resolveTurn(state);
+    case 'RESOLVE_WAVE':
+      return resolveWave(state);
 
     case 'INITIALIZE_GAME':
         return action.payload;
@@ -56,7 +56,7 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
         if (front.id === 'front-1') { // Only populate first front for now
             front.timeline.forEach(turn => {
                  if (turn.turnNumber <= 3) { 
-                    turn.events = generateNewEvents(turn.turnNumber);
+                    turn.events = generateNewEvents(turn.turnNumber, freshState.currentWave);
                 }
             })
         }
@@ -82,7 +82,7 @@ const initializeState = (initialState?: Partial<GameState>): GameState => {
         if (front.id === 'front-1' && front.timeline.every(t => t.events.length === 0)) {
              front.timeline.forEach(turn => {
                 if (turn.turnNumber <= 3) {
-                    turn.events = generateNewEvents(turn.turnNumber);
+                    turn.events = generateNewEvents(turn.turnNumber, state.currentWave);
                 }
              })
         }
@@ -127,7 +127,7 @@ export const GameProvider = ({ children, initialState }: { children: React.React
   const handleResolveTimeline = () => {
     setIsResolving(true);
     
-    dispatch({ type: 'RESOLVE_TURN' });
+    dispatch({ type: 'RESOLVE_WAVE' });
 
     setTimeout(() => {
         setIsResolving(false);

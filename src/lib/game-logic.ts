@@ -12,7 +12,7 @@ const eventDescriptions: Record<EventType, (value: number) => string> = {
   Chain: () => `Unstable temporal signature detected.`,
 };
 
-export function generateNewEvents(turnNumber: number): GameEvent[] {
+export function generateNewEvents(turnNumber: number, wave: number): GameEvent[] {
     if (Math.random() > 0.95) return []; // ~5% chance for no event
 
     const newEvents: GameEvent[] = [];
@@ -20,7 +20,7 @@ export function generateNewEvents(turnNumber: number): GameEvent[] {
 
     for (let i = 0; i < eventCount; i++) {
         const type = eventTypes[Math.floor(Math.random() * eventTypes.length)];
-        const value = type === 'Attack' ? Math.floor(Math.random() * 20) + (5 * turnNumber) : Math.floor(Math.random() * 15) + 5;
+        const value = type === 'Attack' ? Math.floor(Math.random() * 10 * wave) + (5 * wave) : Math.floor(Math.random() * 15) + 5;
         newEvents.push({
         id: `event-${turnNumber + i}-${Math.random()}`,
         type,
@@ -33,7 +33,7 @@ export function generateNewEvents(turnNumber: number): GameEvent[] {
 }
 
 
-// --- Turn Resolution Logic ---
+// --- Wave Resolution Logic ---
 
 function applyOrderEffects(turn: Turn, tempStats: PlayerStats, timeline: Turn[]): string[] {
     const messages: string[] = [];
@@ -45,17 +45,17 @@ function applyOrderEffects(turn: Turn, tempStats: PlayerStats, timeline: Turn[])
     switch (orderId) {
         case 'Defend':
             if (attackEvent) {
-                messages.push(`Defense order active. Bracing for impact.`);
+                messages.push(`Turn ${turn.turnNumber}: Defense order active. Bracing for impact.`);
             }
             break;
         case 'Harvest':
             const supplyEvent = turn.events.find(e => e.type === 'Supply');
             if (supplyEvent) {
                 tempStats.supplies += supplyEvent.value;
-                messages.push(`Harvest successful. Gained ${supplyEvent.value} supplies.`);
+                messages.push(`Turn ${turn.turnNumber}: Harvest successful. Gained ${supplyEvent.value} supplies.`);
                 turn.events = turn.events.filter(e => e.id !== supplyEvent.id);
             } else {
-                 messages.push(`Harvest order found no supplies this turn.`);
+                 messages.push(`Turn ${turn.turnNumber}: Harvest order found no supplies.`);
             }
             break;
         case 'Delay':
@@ -65,9 +65,9 @@ function applyOrderEffects(turn: Turn, tempStats: PlayerStats, timeline: Turn[])
                 if (nextTurnIndex !== -1) {
                     timeline[nextTurnIndex].events.push({ ...eventToDelay, turn: turn.turnNumber + 1 });
                     turn.events.shift();
-                    messages.push(`Delayed ${eventToDelay.type} event to turn ${turn.turnNumber + 1}.`);
+                    messages.push(`Turn ${turn.turnNumber}: Delayed ${eventToDelay.type} event to turn ${turn.turnNumber + 1}.`);
                 } else {
-                    messages.push(`Delay failed. No next turn available.`);
+                    messages.push(`Turn ${turn.turnNumber}: Delay failed. End of the line.`);
                 }
             }
             break;
@@ -85,14 +85,14 @@ function applyEventEffects(turn: Turn, tempStats: PlayerStats): string[] {
             case 'Attack':
                 const damage = defendActive ? Math.max(0, event.value - 20) : event.value; // Defend blocks 20 damage
                 tempStats.hp -= damage;
-                messages.push(defendActive ? `Attack partially blocked! Took ${damage} damage.` : `Attacked! Took ${damage} damage.`);
+                messages.push(defendActive ? `Turn ${turn.turnNumber}: Attack partially blocked! Took ${damage} damage.` : `Turn ${turn.turnNumber}: Attacked! Took ${damage} damage.`);
                 if (tempStats.hp <= 0) {
                     tempStats.hp = 0;
                     messages.push(`Base HP critical! Imminent failure!`);
                 }
                 break;
             case 'Supply':
-                messages.push(`Unclaimed supply convoy passed by.`); // Happens if not harvested
+                messages.push(`Turn ${turn.turnNumber}: Unclaimed supply convoy passed by.`); // Happens if not harvested
                 break;
         }
     }
@@ -100,34 +100,44 @@ function applyEventEffects(turn: Turn, tempStats: PlayerStats): string[] {
 }
 
 
-export function resolveTurn(state: GameState): GameState {
-    const { fronts, playerStats, currentTurn } = state;
+export function resolveWave(state: GameState): GameState {
+    const { fronts, playerStats, currentWave } = state;
 
     let tempStats = { ...playerStats };
     let tempFronts: Front[] = JSON.parse(JSON.stringify(fronts));
-    let turnMessages: string[] = [];
+    let waveMessages: string[] = [];
 
-    // Resolve each front for the current turn
-    tempFronts.forEach(front => {
-        const turnToResolve = front.timeline.find(t => t.turnNumber === 1); // Always resolve the first turn in the view
-        if (!turnToResolve) return;
+    // Create a mutable map of timelines for easy cross-front effects (like Delay)
+    const timelineMap = new Map<string, Turn[]>(tempFronts.map(f => [f.id, f.timeline]));
 
-        // 1. Apply Order Effects for this front
-        const orderMessages = applyOrderEffects(turnToResolve, tempStats, front.timeline);
-        if(orderMessages.length > 0) turnMessages.push(`[${front.name}] ${orderMessages.join(' ')}`);
+    // Loop through each of the 7 turns in the wave
+    for (let i = 0; i < TIMELINE_LENGTH; i++) {
+        // Stop processing if game over condition is met mid-wave
+        if (tempStats.hp <= 0) break;
         
-        // 2. Apply Event Effects for this front
-        const eventMessages = applyEventEffects(turnToResolve, tempStats);
-        if(eventMessages.length > 0) turnMessages.push(`[${front.name}] ${eventMessages.join(' ')}`);
-    });
+        // Process each front for the current turn index
+        tempFronts.forEach(front => {
+            const turnToResolve = front.timeline[i];
+            if (!turnToResolve) return;
 
+            const frontTimeline = timelineMap.get(front.id)!;
+
+            // 1. Apply Order Effects for this front's turn
+            const orderMessages = applyOrderEffects(turnToResolve, tempStats, frontTimeline);
+            if(orderMessages.length > 0) waveMessages.push(`[${front.name}] ${orderMessages.join(' ')}`);
+            
+            // 2. Apply Event Effects for this front's turn
+            const eventMessages = applyEventEffects(turnToResolve, tempStats);
+            if(eventMessages.length > 0) waveMessages.push(`[${front.name}] ${eventMessages.join(' ')}`);
+        });
+    }
 
     // 3. Reset Action Points for next planning phase
     tempStats.actionPoints = tempStats.maxActionPoints;
 
     const waveReport: WaveReport = {
-        turn: currentTurn,
-        messages: turnMessages.length > 0 ? turnMessages : ["No significant events this wave."],
+        wave: currentWave,
+        messages: waveMessages.length > 0 ? waveMessages : ["No significant events this wave."],
     };
 
     // 4. Check for game over
@@ -137,23 +147,23 @@ export function resolveTurn(state: GameState): GameState {
             playerStats: tempStats,
             fronts: tempFronts,
             gameOver: true,
-            gameMessage: `Mission failed on wave ${currentTurn}. Your command has fallen.`,
+            gameMessage: `Mission failed on wave ${currentWave}. Your command has fallen.`,
             lastWaveReport: waveReport,
         };
     }
 
-    // 5. Shift all timelines and add new turns
+    // 5. Generate the next wave's timeline
+    const nextWave = currentWave + 1;
     const newFronts = tempFronts.map(front => {
-        const newTimeline = front.timeline.slice(1);
-        const lastTurnNumber = newTimeline.length > 0 ? newTimeline[newTimeline.length - 1].turnNumber : currentTurn;
-        
-        const newTurn: Turn = {
-            turnNumber: lastTurnNumber + 1,
-            // Only add new events to the first front for now to keep it simple
-            events: front.id === 'front-1' ? generateNewEvents(lastTurnNumber + 1) : [],
-            placedOrder: null,
-        };
-        newTimeline.push(newTurn);
+        const newTimeline = Array.from({ length: TIMELINE_LENGTH }, (_, i) => {
+            const turnNumber = (nextWave - 1) * TIMELINE_LENGTH + i + 1;
+            return {
+                turnNumber,
+                // Only add new events to the first front for now
+                events: front.id === 'front-1' ? generateNewEvents(turnNumber, nextWave) : [],
+                placedOrder: null,
+            };
+        });
         return { ...front, timeline: newTimeline };
     });
     
@@ -161,8 +171,8 @@ export function resolveTurn(state: GameState): GameState {
         ...state,
         fronts: newFronts,
         playerStats: tempStats,
-        currentTurn: state.currentTurn + 1,
-        gameMessage: `Wave ${currentTurn} resolved.`,
+        currentWave: nextWave,
+        gameMessage: `Wave ${currentWave} resolved. Prepare for Wave ${nextWave}.`,
         lastWaveReport: waveReport,
     };
 }
