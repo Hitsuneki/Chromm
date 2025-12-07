@@ -40,8 +40,15 @@ export interface Turn {
   placedOrder: PlacedOrder | null;
 }
 
+export interface Front {
+    id: string;
+    name: string;
+    timeline: Turn[];
+}
+
+
 export interface GameState {
-  timeline: Turn[];
+  fronts: Front[];
   playerStats: PlayerStats;
   currentTurn: number;
   gameOver: boolean;

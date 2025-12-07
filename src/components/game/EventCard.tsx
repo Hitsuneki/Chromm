@@ -21,15 +21,15 @@ export function EventCard({ event }: EventCardProps) {
         <TooltipTrigger asChild>
           <div
             className={cn(
-              'flex items-center gap-2 rounded-md p-2 text-sm',
-              event.type === 'Attack' ? 'bg-destructive/10 text-destructive-foreground' : 'bg-secondary'
+              'flex items-center gap-2 rounded-md p-1 px-2 text-xs w-fit',
+               event.type === 'Attack' ? 'bg-destructive/10 text-destructive-foreground' : 'bg-secondary'
             )}
           >
             <GameIcon
               type={event.type}
               className={cn(
-                'h-5 w-5 shrink-0',
-                event.type === 'Attack' ? 'text-destructive' : 'text-primary'
+                'h-4 w-4 shrink-0',
+                 event.type === 'Attack' ? 'text-destructive' : 'text-primary'
               )}
             />
             <span className="font-semibold flex-1 truncate">{event.type}</span>

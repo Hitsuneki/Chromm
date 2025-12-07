@@ -1,4 +1,4 @@
-import { GameState, GameEvent, EventType, Turn, PlayerStats, PlacedOrder } from './types';
+import { GameState, GameEvent, EventType, Turn, PlayerStats, PlacedOrder, Front } from './types';
 import { TIMELINE_LENGTH } from './game-data';
 
 // --- Event Generation ---
@@ -12,28 +12,30 @@ const eventDescriptions: Record<EventType, (value: number) => string> = {
   Chain: () => `Unstable temporal signature detected.`,
 };
 
-export function generateNewEvents(startTurn: number): GameEvent[] {
-  const newEvents: GameEvent[] = [];
-  const eventCount = Math.random() > 0.7 ? 2 : 1;
+export function generateNewEvents(turnNumber: number): GameEvent[] {
+    if (Math.random() > 0.4) return []; // Not every turn gets an event
 
-  for (let i = 0; i < eventCount; i++) {
-    const type = eventTypes[Math.floor(Math.random() * eventTypes.length)];
-    const value = type === 'Attack' ? Math.floor(Math.random() * 20) + 10 : Math.floor(Math.random() * 15) + 5;
-    newEvents.push({
-      id: `event-${startTurn + i}-${Math.random()}`,
-      type,
-      value,
-      description: eventDescriptions[type](value),
-      turn: startTurn,
-    });
-  }
-  return newEvents;
+    const newEvents: GameEvent[] = [];
+    const eventCount = Math.random() > 0.8 ? 2 : 1;
+
+    for (let i = 0; i < eventCount; i++) {
+        const type = eventTypes[Math.floor(Math.random() * eventTypes.length)];
+        const value = type === 'Attack' ? Math.floor(Math.random() * 20) + (5 * turnNumber) : Math.floor(Math.random() * 15) + 5;
+        newEvents.push({
+        id: `event-${turnNumber + i}-${Math.random()}`,
+        type,
+        value,
+        description: eventDescriptions[type](value),
+        turn: turnNumber,
+        });
+    }
+    return newEvents;
 }
 
 
 // --- Turn Resolution Logic ---
 
-function applyOrderEffects(turn: Turn, tempStats: PlayerStats, tempTimeline: Turn[]): string[] {
+function applyOrderEffects(turn: Turn, tempStats: PlayerStats, timeline: Turn[]): string[] {
     const messages: string[] = [];
     if (!turn.placedOrder) return messages;
 
@@ -59,9 +61,9 @@ function applyOrderEffects(turn: Turn, tempStats: PlayerStats, tempTimeline: Tur
         case 'Delay':
             if(turn.events.length > 0) {
                 const eventToDelay = turn.events[0];
-                const nextTurnIndex = tempTimeline.findIndex(t => t.turnNumber === turn.turnNumber + 1);
+                const nextTurnIndex = timeline.findIndex(t => t.turnNumber === turn.turnNumber + 1);
                 if (nextTurnIndex !== -1) {
-                    tempTimeline[nextTurnIndex].events.push({ ...eventToDelay, turn: turn.turnNumber + 1 });
+                    timeline[nextTurnIndex].events.push({ ...eventToDelay, turn: turn.turnNumber + 1 });
                     turn.events.shift();
                     messages.push(`Delayed ${eventToDelay.type} event to turn ${turn.turnNumber + 1}.`);
                 } else {
@@ -99,24 +101,26 @@ function applyEventEffects(turn: Turn, tempStats: PlayerStats): string[] {
 
 
 export function resolveTurn(state: GameState): GameState {
-    const { timeline, playerStats, currentTurn } = state;
-
-    const turnToResolve = timeline.find(t => t.turnNumber === currentTurn);
-    if (!turnToResolve) return state;
+    const { fronts, playerStats, currentTurn } = state;
 
     let tempStats = { ...playerStats };
-    let tempTimeline = JSON.parse(JSON.stringify(timeline));
+    let tempFronts: Front[] = JSON.parse(JSON.stringify(fronts));
     let turnMessages: string[] = [];
 
-    const currentTurnInTimeline = tempTimeline.find((t: Turn) => t.turnNumber === currentTurn);
+    // Resolve each front for the current turn
+    tempFronts.forEach(front => {
+        const turnToResolve = front.timeline.find(t => t.turnNumber === currentTurn);
+        if (!turnToResolve) return;
 
-    // 1. Apply Order Effects
-    const orderMessages = applyOrderEffects(currentTurnInTimeline, tempStats, tempTimeline);
-    turnMessages.push(...orderMessages);
-    
-    // 2. Apply Event Effects
-    const eventMessages = applyEventEffects(currentTurnInTimeline, tempStats);
-    turnMessages.push(...eventMessages);
+        // 1. Apply Order Effects for this front
+        const orderMessages = applyOrderEffects(turnToResolve, tempStats, front.timeline);
+        if(orderMessages.length > 0) turnMessages.push(`[${front.name}] ${orderMessages.join(' ')}`);
+        
+        // 2. Apply Event Effects for this front
+        const eventMessages = applyEventEffects(turnToResolve, tempStats);
+        if(eventMessages.length > 0) turnMessages.push(`[${front.name}] ${eventMessages.join(' ')}`);
+    });
+
 
     // 3. Reset Action Points for next planning phase
     tempStats.actionPoints = tempStats.maxActionPoints;
@@ -126,28 +130,32 @@ export function resolveTurn(state: GameState): GameState {
         return {
             ...state,
             playerStats: tempStats,
-            timeline: tempTimeline,
+            fronts: tempFronts,
             gameOver: true,
             gameMessage: `Mission failed on turn ${currentTurn}. Your command has fallen.`,
         };
     }
 
-    // 5. Shift timeline and add new turn
-    const newTimeline = tempTimeline.slice(1);
-    const lastTurnNumber = newTimeline.length > 0 ? newTimeline[newTimeline.length - 1].turnNumber : currentTurn;
-    
-    const newTurn: Turn = {
-        turnNumber: lastTurnNumber + 1,
-        events: generateNewEvents(lastTurnNumber + 1),
-        placedOrder: null,
-    };
-    newTimeline.push(newTurn);
+    // 5. Shift all timelines and add new turns
+    const newFronts = tempFronts.map(front => {
+        const newTimeline = front.timeline.slice(1);
+        const lastTurnNumber = newTimeline.length > 0 ? newTimeline[newTimeline.length - 1].turnNumber : currentTurn;
+        
+        const newTurn: Turn = {
+            turnNumber: lastTurnNumber + 1,
+            // Only add new events to the first front for now to keep it simple
+            events: front.id === 'front-1' ? generateNewEvents(lastTurnNumber + 1) : [],
+            placedOrder: null,
+        };
+        newTimeline.push(newTurn);
+        return { ...front, timeline: newTimeline };
+    });
     
     return {
         ...state,
-        timeline: newTimeline,
+        fronts: newFronts,
         playerStats: tempStats,
         currentTurn: state.currentTurn + 1,
-        gameMessage: turnMessages.length > 0 ? turnMessages.join(' ') : `Turn ${currentTurn} resolved.`,
+        gameMessage: turnMessages.length > 0 ? turnMessages.join(' | ') : `Turn ${currentTurn} resolved.`,
     };
 }

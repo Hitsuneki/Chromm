@@ -1,4 +1,4 @@
-import type { Order, GameState } from './types';
+import type { Order, GameState, Turn } from './types';
 
 export const ORDERS: Order[] = [
   {
@@ -33,12 +33,22 @@ export const ORDERS: Order[] = [
   },
 ];
 
-export const INITIAL_GAME_STATE: GameState = {
-  timeline: Array.from({ length: 8 }, (_, i) => ({
+export const TIMELINE_LENGTH = 7;
+
+const createInitialTimeline = (): Turn[] =>
+  Array.from({ length: TIMELINE_LENGTH }, (_, i) => ({
     turnNumber: i + 1,
     events: [],
     placedOrder: null,
-  })),
+  }));
+
+
+export const INITIAL_GAME_STATE: GameState = {
+  fronts: [
+    { id: 'front-1', name: 'Front 1', timeline: createInitialTimeline() },
+    { id: 'front-2', name: 'Front 2', timeline: createInitialTimeline() },
+    { id: 'front-3', name: 'Front 3', timeline: createInitialTimeline() },
+  ],
   playerStats: {
     hp: 100,
     maxHp: 100,
@@ -52,5 +62,3 @@ export const INITIAL_GAME_STATE: GameState = {
   gameOver: false,
   gameMessage: 'The timeline is stable. Place your orders, Commander.',
 };
-
-export const TIMELINE_LENGTH = 8;

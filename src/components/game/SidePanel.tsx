@@ -1,52 +1,42 @@
 'use client';
 
-import { PlayerStats, OrderType } from '@/lib/types';
-import { StatsPanel } from './StatsPanel';
 import { OrderPalette } from './OrderPalette';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '../ui/separator';
 
-interface SidePanelProps {
-  stats: PlayerStats;
-  selectedOrder: OrderType | null;
-  onSelectOrder: (orderId: OrderType | null) => void;
-  onResolve: () => void;
-  isResolving: boolean;
-  turn: number;
-}
-
-export function SidePanel({
-  stats,
-  selectedOrder,
-  onSelectOrder,
-  onResolve,
-  isResolving,
-  turn,
-}: SidePanelProps) {
+export function SidePanel() {
   return (
-    <Card className="sticky top-20">
-      <CardHeader>
-        <div className="flex justify-between items-center">
-          <CardTitle>Commander's HUD</CardTitle>
-          <div className="text-sm font-medium text-muted-foreground">Turn: {turn}</div>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <StatsPanel stats={stats} />
-        <Separator />
-        <OrderPalette selectedOrder={selectedOrder} onSelectOrder={onSelectOrder} />
-      </CardContent>
-      <CardFooter>
-        <Button
-          className="w-full"
-          onClick={onResolve}
-          disabled={isResolving}
-          size="lg"
-        >
-          {isResolving ? 'Resolving...' : 'Resolve Timeline'}
-        </Button>
-      </CardFooter>
-    </Card>
+    <div className="flex flex-col gap-4 h-full">
+      <Card className="flex-shrink-0">
+        <CardHeader className="p-4">
+          <CardTitle className="text-lg">Orders</CardTitle>
+        </CardHeader>
+        <CardContent className="p-4 pt-0">
+          <OrderPalette />
+        </CardContent>
+      </Card>
+      
+      <Card className="flex-shrink-0">
+        <CardHeader className="p-4">
+          <CardTitle className="text-lg">Structures</CardTitle>
+          <CardDescription className="text-xs">Passive bonuses per wave.</CardDescription>
+        </CardHeader>
+        <CardContent className="p-4 pt-0 text-sm text-muted-foreground">
+          <p>No structures built.</p>
+        </CardContent>
+      </Card>
+
+      <Card className="flex-1 flex flex-col min-h-0">
+        <CardHeader className="p-4">
+          <CardTitle className="text-lg">Log</CardTitle>
+        </CardHeader>
+        <CardContent className="p-4 pt-0 overflow-auto flex-1">
+          <div className="text-sm text-muted-foreground space-y-2">
+            <div>Turn 1: Initializing... The timeline is stable.</div>
+            {/* Log messages will be populated here */}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
