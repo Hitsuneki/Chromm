@@ -8,8 +8,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui
 import { Button } from '../ui/button';
 import AppHeader from '../header';
 import { StatsBar } from './StatsBar';
+import type { GameState } from '@/lib/types';
 
-export function GameContainer() {
+export function GameContainer({ initialState }: { initialState?: Partial<GameState> }) {
   const { state, dispatch } = useGame();
 
   const handleRestart = () => {
