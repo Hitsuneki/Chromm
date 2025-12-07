@@ -13,20 +13,33 @@ const eventDescriptions: Record<EventType, (value: number) => string> = {
 };
 
 export function generateNewEvents(turnNumber: number, wave: number): GameEvent[] {
-    if (Math.random() > 0.95) return []; // ~5% chance for no event
+    if (Math.random() < 0.05 && wave > 2) return []; // ~5% chance for no event after wave 2
 
     const newEvents: GameEvent[] = [];
-    const eventCount = Math.random() > 0.8 ? 2 : 1;
+    // Increase chance of multiple events in later waves
+    const eventCount = Math.random() < (0.2 + wave * 0.05) ? 2 : 1;
 
     for (let i = 0; i < eventCount; i++) {
-        const type = eventTypes[Math.floor(Math.random() * eventTypes.length)];
-        const value = type === 'Attack' ? Math.floor(Math.random() * 10 * wave) + (5 * wave) : Math.floor(Math.random() * 15) + 5;
+        // Skew towards attacks in later waves
+        const type = (Math.random() < (0.5 + wave * 0.02)) ? 'Attack' : 'Supply';
+        
+        let value;
+        if (type === 'Attack') {
+          // Softer scaling for attack values in early waves.
+          const baseAttack = 5;
+          const waveBonus = Math.floor(wave * 2.5);
+          const randomFactor = Math.floor(Math.random() * 5 * wave);
+          value = baseAttack + waveBonus + randomFactor;
+        } else {
+           value = Math.floor(Math.random() * 15) + 5;
+        }
+
         newEvents.push({
-        id: `event-${turnNumber + i}-${Math.random()}`,
-        type,
-        value,
-        description: eventDescriptions[type](value),
-        turn: turnNumber,
+          id: `event-${turnNumber + i}-${Math.random()}`,
+          type,
+          value,
+          description: eventDescriptions[type](value),
+          turn: turnNumber,
         });
     }
     return newEvents;
@@ -151,6 +164,9 @@ export function resolveWave(state: GameState): GameState {
 
     // 5. Generate the next wave's timeline
     const nextWave = currentWave + 1;
+    tempStats.supplies += 10; // Base supply gain per wave
+    waveReport.messages.unshift(`Gained 10 base supplies for surviving the wave.`);
+
     const newFronts = tempFronts.map(front => {
         const newTimeline = Array.from({ length: TIMELINE_LENGTH }, (_, i) => {
             const turnNumber = i + 1; // turn numbers are 1-7 for each wave
