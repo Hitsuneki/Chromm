@@ -1,15 +1,11 @@
 import Header from "@/components/header";
-import { ScenarioGenerator } from "@/components/game/ScenarioGenerator";
+import { GameContainer } from "@/components/game/GameContainer";
+import { GameProvider } from "@/contexts/GameContext";
 
 export default function ScenarioPage() {
     return (
-        <div className="flex flex-col min-h-screen bg-background">
-            <Header />
-            <main className="flex-1 p-4 md:p-6">
-                <div className="container mx-auto">
-                    <ScenarioGenerator />
-                </div>
-            </main>
-        </div>
+        <GameProvider>
+            <GameContainer />
+        </GameProvider>
     );
 }

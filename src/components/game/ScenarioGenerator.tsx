@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Slider } from '@/components/ui/slider';
 import { useToast } from '@/hooks/use-toast';
 import { GameState } from '@/lib/types';
-import { ScenarioPuzzleOutput } from '@/ai/flows/scenario-puzzle-generation';
+import type { ScenarioPuzzleOutput } from '@/ai/flows/scenario-puzzle-generation';
 
 const formSchema = z.object({
   difficulty: z.enum(['easy', 'medium', 'hard']),

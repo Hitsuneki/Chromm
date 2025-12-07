@@ -7,6 +7,7 @@ import { useGame } from '@/contexts/GameContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
 import AppHeader from '../header';
+import { StatsBar } from './StatsBar';
 
 export function GameContainer() {
   const { state, dispatch } = useGame();
@@ -38,6 +39,7 @@ export function GameContainer() {
   return (
     <div className="flex flex-col h-screen bg-background text-foreground">
       <AppHeader />
+      <StatsBar />
       <main className="flex-1 grid grid-cols-1 lg:grid-cols-3 gap-4 p-4 overflow-hidden">
         <div className="lg:col-span-2 h-full flex flex-col">
           <TimelineArea />

@@ -1,7 +1,13 @@
 'use server';
 
-import { generateScenarioPuzzle, ScenarioPuzzleInputSchema, ScenarioPuzzleOutput } from '@/ai/flows/scenario-puzzle-generation';
+import { generateScenarioPuzzle, type ScenarioPuzzleInput, type ScenarioPuzzleOutput } from '@/ai/flows/scenario-puzzle-generation';
 import { z } from 'zod';
+
+const ScenarioPuzzleInputSchema = z.object({
+  difficulty: z.enum(['easy', 'medium', 'hard']),
+  complexity: z.number().min(1).max(10),
+});
+
 
 export async function generateScenarioAction(values: z.infer<typeof ScenarioPuzzleInputSchema>): Promise<ScenarioPuzzleOutput | { error: string }> {
   const validatedInput = ScenarioPuzzleInputSchema.safeParse(values);

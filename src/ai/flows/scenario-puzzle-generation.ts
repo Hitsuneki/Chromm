@@ -5,7 +5,7 @@
  *
  * - generateScenarioPuzzle - Generates a scenario puzzle based on difficulty and desired complexity.
  * - ScenarioPuzzleInput - The input type for the generateScenarioPuzzle function.
- * - ScenarioPuzzleOutput - The return type for the generateScenarioPuzzle function, including the timeline and solution.
+ * - ScenarioPuzzleOutput - The return type for the generateScenariopuzzle function, including the timeline and solution.
  */
 
 import {ai} from '@/ai/genkit';
@@ -119,8 +119,3 @@ const scenarioPuzzleFlow = ai.defineFlow(
 export async function generateScenarioPuzzle(input: ScenarioPuzzleInput): Promise<ScenarioPuzzleOutput> {
   return scenarioPuzzleFlow(input);
 }
-
-export {
-  ScenarioPuzzleInputSchema,
-  ScenarioPuzzleOutputSchema
-};
