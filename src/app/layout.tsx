@@ -10,7 +10,7 @@ const fontBody = Inter({
 });
 
 export const metadata: Metadata = {
-  title: 'Temporal Command',
+  title: 'Chromm',
   description: 'A strategic timeline-based game.',
 };
 

@@ -22,7 +22,7 @@ export default function AppHeader() {
           </Link>
           <div className="flex items-center space-x-2">
              <Gamepad2 className="h-6 w-6 text-primary" />
-             <span className="font-bold sm:inline-block text-lg">Temporal Command</span>
+             <span className="font-bold sm:inline-block text-lg">Chromm</span>
           </div>
         </div>
         
