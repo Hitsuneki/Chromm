@@ -20,15 +20,18 @@ export function generateNewEvents(turnNumber: number, wave: number): GameEvent[]
     const eventCount = Math.random() < (0.2 + wave * 0.05) ? 2 : 1;
 
     for (let i = 0; i < eventCount; i++) {
-        // Skew towards attacks in later waves
-        const type = (Math.random() < (0.5 + wave * 0.02)) ? 'Attack' : 'Supply';
+        // Skew towards attacks in later waves. Start with a low chance and ramp up.
+        // Wave 1: 20% chance of attack. Wave 5: 40%. Wave 10: 65%
+        const attackChance = 0.15 + (wave * 0.05);
+        const type = (Math.random() < attackChance) ? 'Attack' : 'Supply';
         
         let value;
         if (type === 'Attack') {
           // Softer scaling for attack values in early waves.
           const baseAttack = 5;
           const waveBonus = Math.floor(wave * 2.5);
-          const randomFactor = Math.floor(Math.random() * 5 * wave);
+          // No random factor for the first wave
+          const randomFactor = wave > 1 ? Math.floor(Math.random() * 5 * (wave - 1)) : 0;
           value = baseAttack + waveBonus + randomFactor;
         } else {
            value = Math.floor(Math.random() * 15) + 5;
