@@ -9,6 +9,7 @@ import { Button } from '../ui/button';
 import AppHeader from '../header';
 import { StatsBar } from './StatsBar';
 import type { GameState } from '@/lib/types';
+import { WaveReportDialog } from './WaveReportDialog';
 
 export function GameContainer({ initialState }: { initialState?: Partial<GameState> }) {
   const { state, dispatch } = useGame();
@@ -28,7 +29,15 @@ export function GameContainer({ initialState }: { initialState?: Partial<GameSta
               <CardDescription>{state.gameMessage}</CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="mb-4">You survived until Turn {state.currentTurn}.</p>
+              <p className="mb-4">You survived until Wave {state.currentTurn - 1}.</p>
+              {state.lastWaveReport && (
+                <div className="mb-4 text-left">
+                    <h3 className="font-bold">Final Wave Report:</h3>
+                    <ul className="list-disc list-inside text-sm text-muted-foreground">
+                        {state.lastWaveReport.messages.map((msg, i) => <li key={i}>{msg}</li>)}
+                    </ul>
+                </div>
+              )}
               <Button onClick={handleRestart}>Play Again</Button>
             </CardContent>
           </Card>
@@ -50,6 +59,10 @@ export function GameContainer({ initialState }: { initialState?: Partial<GameSta
         </div>
       </main>
       <BottomBar />
+      <WaveReportDialog 
+        report={state.lastWaveReport} 
+        onClose={() => dispatch({ type: 'CLEAR_WAVE_REPORT' })}
+      />
     </div>
   );
 }

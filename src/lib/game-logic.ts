@@ -1,4 +1,4 @@
-import { GameState, GameEvent, EventType, Turn, PlayerStats, PlacedOrder, Front } from './types';
+import { GameState, GameEvent, EventType, Turn, PlayerStats, PlacedOrder, Front, WaveReport } from './types';
 import { TIMELINE_LENGTH } from './game-data';
 
 // --- Event Generation ---
@@ -109,7 +109,7 @@ export function resolveTurn(state: GameState): GameState {
 
     // Resolve each front for the current turn
     tempFronts.forEach(front => {
-        const turnToResolve = front.timeline.find(t => t.turnNumber === currentTurn);
+        const turnToResolve = front.timeline.find(t => t.turnNumber === 1); // Always resolve the first turn in the view
         if (!turnToResolve) return;
 
         // 1. Apply Order Effects for this front
@@ -125,6 +125,11 @@ export function resolveTurn(state: GameState): GameState {
     // 3. Reset Action Points for next planning phase
     tempStats.actionPoints = tempStats.maxActionPoints;
 
+    const waveReport: WaveReport = {
+        turn: currentTurn,
+        messages: turnMessages.length > 0 ? turnMessages : ["No significant events this wave."],
+    };
+
     // 4. Check for game over
     if (tempStats.hp <= 0) {
         return {
@@ -132,7 +137,8 @@ export function resolveTurn(state: GameState): GameState {
             playerStats: tempStats,
             fronts: tempFronts,
             gameOver: true,
-            gameMessage: `Mission failed on turn ${currentTurn}. Your command has fallen.`,
+            gameMessage: `Mission failed on wave ${currentTurn}. Your command has fallen.`,
+            lastWaveReport: waveReport,
         };
     }
 
@@ -156,6 +162,7 @@ export function resolveTurn(state: GameState): GameState {
         fronts: newFronts,
         playerStats: tempStats,
         currentTurn: state.currentTurn + 1,
-        gameMessage: turnMessages.length > 0 ? turnMessages.join(' | ') : `Turn ${currentTurn} resolved.`,
+        gameMessage: `Wave ${currentTurn} resolved.`,
+        lastWaveReport: waveReport,
     };
 }

@@ -61,4 +61,5 @@ export const INITIAL_GAME_STATE: GameState = {
   currentTurn: 1,
   gameOver: false,
   gameMessage: 'The timeline is stable. Place your orders, Commander.',
+  lastWaveReport: null,
 };

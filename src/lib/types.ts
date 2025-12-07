@@ -46,6 +46,10 @@ export interface Front {
     timeline: Turn[];
 }
 
+export type WaveReport = {
+  turn: number;
+  messages: string[];
+} | null;
 
 export interface GameState {
   fronts: Front[];
@@ -53,4 +57,5 @@ export interface GameState {
   currentTurn: number;
   gameOver: boolean;
   gameMessage: string;
+  lastWaveReport: WaveReport;
 }

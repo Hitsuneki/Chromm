@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useReducer, useState } from 'react';
 import { produce } from 'immer';
-import { GameState, OrderType, Turn } from '@/lib/types';
+import { GameState, OrderType, Turn, WaveReport } from '@/lib/types';
 import { INITIAL_GAME_STATE, ORDERS } from '@/lib/game-data';
 import { generateNewEvents, resolveTurn } from '@/lib/game-logic';
 import { useToast } from '@/hooks/use-toast';
@@ -11,7 +11,8 @@ type GameAction =
   | { type: 'PLACE_ORDER'; payload: { frontId: string, turnNumber: number; orderId: OrderType } }
   | { type: 'RESOLVE_TURN' }
   | { type: 'INITIALIZE_GAME'; payload: GameState }
-  | { type: 'RESTART_GAME' };
+  | { type: 'RESTART_GAME' }
+  | { type: 'CLEAR_WAVE_REPORT' };
 
 const gameReducer = (state: GameState, action: GameAction): GameState => {
   switch (action.type) {
@@ -61,6 +62,11 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
         }
       });
       return freshState;
+    
+    case 'CLEAR_WAVE_REPORT':
+      return produce(state, draft => {
+        draft.lastWaveReport = null;
+      });
 
     default:
       return state;
@@ -121,20 +127,11 @@ export const GameProvider = ({ children, initialState }: { children: React.React
   const handleResolveTimeline = () => {
     setIsResolving(true);
     
-    // Get message from before the state update
-    const oldState = state;
-
     dispatch({ type: 'RESOLVE_TURN' });
 
     setTimeout(() => {
         setIsResolving(false);
-        // The game logic itself will produce a message, but we can use the toast to show it
-        // We look at the *old* state to get the message for the turn that just *was*
-        const resolvedState = resolveTurn(oldState);
-        toast({
-            title: `Wave ${oldState.currentTurn} Resolved`,
-            description: resolvedState.gameMessage,
-        })
+        // The dialog will be shown via the GameContainer component
     }, 1000);
   };
 
