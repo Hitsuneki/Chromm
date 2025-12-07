@@ -13,7 +13,7 @@ const eventDescriptions: Record<EventType, (value: number) => string> = {
 };
 
 export function generateNewEvents(turnNumber: number): GameEvent[] {
-    if (Math.random() > 0.4) return []; // Not every turn gets an event
+    if (Math.random() > 0.95) return []; // ~5% chance for no event
 
     const newEvents: GameEvent[] = [];
     const eventCount = Math.random() > 0.8 ? 2 : 1;
